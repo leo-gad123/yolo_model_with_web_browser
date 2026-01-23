@@ -16,47 +16,27 @@ st.set_page_config(
 # ===================== CUSTOM CSS =====================
 st.markdown("""
 <style>
-
-/* ===== HIDE HUGGING FACE HEADER (VISUAL HACK) ===== */
-header,
-div[class*="hf"],
-div[data-testid="stToolbar"],
-iframe[title="streamlitApp"] + div {
-    display: none !important;
-}
-
-/* Pull content upward */
-.block-container {
-    padding-top: 0rem !important;
-    margin-top: -70px !important;
-}
-
-/* ===== YOUR ORIGINAL STYLES ===== */
 .stApp {
     background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
     color: white;
 }
-
 @keyframes glow {
     0% { text-shadow: 0 0 5px #00f2fe; }
     50% { text-shadow: 0 0 20px #4facfe; }
     100% { text-shadow: 0 0 5px #00f2fe; }
 }
-
 .title {
     font-size: 48px;
     font-weight: bold;
     text-align: center;
     animation: glow 2s infinite;
 }
-
 .card {
     background: rgba(255,255,255,0.08);
     padding: 20px;
     border-radius: 15px;
     margin-top: 15px;
 }
-
 .stButton>button {
     background: linear-gradient(90deg, #00f2fe, #4facfe);
     color: black;
@@ -65,7 +45,6 @@ iframe[title="streamlitApp"] + div {
     font-size: 18px;
     font-weight: bold;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
