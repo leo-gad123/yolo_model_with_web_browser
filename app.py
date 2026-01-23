@@ -2,6 +2,8 @@ import streamlit as st
 from ultralytics import YOLO
 from PIL import Image
 import numpy as np
+import cv2
+from streamlit_webrtc import webrtc_streamer, VideoTransformerBase, RTCConfiguration
 
 # ===================== PAGE CONFIG =====================
 st.set_page_config(
@@ -13,35 +15,27 @@ st.set_page_config(
 # ===================== CUSTOM CSS =====================
 st.markdown("""
 <style>
-/* Background */
 .stApp {
     background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
     color: white;
 }
-
-/* Animated title */
 @keyframes glow {
     0% { text-shadow: 0 0 5px #00f2fe; }
     50% { text-shadow: 0 0 20px #4facfe; }
     100% { text-shadow: 0 0 5px #00f2fe; }
 }
-
 .title {
     font-size: 48px;
     font-weight: bold;
     text-align: center;
     animation: glow 2s infinite;
 }
-
-/* Card style */
 .card {
     background: rgba(255,255,255,0.08);
     padding: 20px;
     border-radius: 15px;
     margin-top: 15px;
 }
-
-/* Buttons */
 .stButton>button {
     background: linear-gradient(90deg, #00f2fe, #4facfe);
     color: black;
@@ -51,13 +45,10 @@ st.markdown("""
     font-weight: bold;
     transition: 0.3s;
 }
-
 .stButton>button:hover {
     transform: scale(1.05);
     background: linear-gradient(90deg, #4facfe, #00f2fe);
 }
-
-/* Sidebar */
 section[data-testid="stSidebar"] {
     background: linear-gradient(180deg, #141e30, #243b55);
 }
@@ -72,7 +63,7 @@ def load_model():
 model = load_model()
 
 # ===================== HEADER =====================
-st.markdown('<div class="title">📷 YOLOv8 Live Camera Detection</div>', unsafe_allow_html=True)
+st.markdown('<div class="title">📷 YOLOv8 Live Camera & Video Detection</div>', unsafe_allow_html=True)
 st.markdown("<p style='text-align:center;'>Real-time object detection using AI 🚀</p>", unsafe_allow_html=True)
 st.divider()
 
@@ -83,25 +74,22 @@ conf = st.sidebar.slider("Confidence Threshold", 0.1, 1.0, 0.25)
 # ===================== INPUT OPTION =====================
 option = st.radio(
     "Choose Input Method",
-    ["📷 Camera", "📤 Upload Image"],
+    ["📷 Single Image", "📤 Upload Image", "🎥 Live Video"],
     horizontal=True
 )
 
+# ===================== SINGLE IMAGE DETECTION =====================
 image = None
-
-# ===================== CAMERA =====================
-if option == "📷 Camera":
+if option == "📷 Single Image":
     cam_image = st.camera_input("Take a picture")
     if cam_image:
         image = Image.open(cam_image)
 
-# ===================== UPLOAD =====================
 if option == "📤 Upload Image":
     uploaded = st.file_uploader("Upload an image", type=["jpg", "png", "jpeg"])
     if uploaded:
         image = Image.open(uploaded)
 
-# ===================== DETECTION =====================
 if image:
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.image(image, caption="📸 Input Image", use_column_width=True)
@@ -119,14 +107,43 @@ if image:
         else:
             for box in results[0].boxes:
                 st.success(
-                    f"{model.names[int(box.cls)]} "
-                    f"({float(box.conf):.2f})"
+                    f"{model.names[int(box.cls)]} ({float(box.conf):.2f})"
                 )
 
     st.markdown('</div>', unsafe_allow_html=True)
 
+# ===================== REAL-TIME VIDEO DETECTION =====================
+elif option == "🎥 Live Video":
+    st.markdown('<div class="card">', unsafe_allow_html=True)
+    st.info("🎬 Streaming live video with YOLOv8 detection...")
+
+    class YOLOVideoTransformer(VideoTransformerBase):
+        def __init__(self):
+            self.model = model
+            self.conf = conf
+
+        def transform(self, frame):
+            img = frame.to_ndarray(format="bgr24")
+            results = self.model(img, conf=self.conf)
+            img_result = results[0].plot()
+            return img_result
+
+    RTC_CONFIGURATION = RTCConfiguration(
+        {"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}
+    )
+
+    webrtc_streamer(
+        key="yolo-live-video",
+        video_transformer_factory=YOLOVideoTransformer,
+        rtc_configuration=RTC_CONFIGURATION,
+        media_stream_constraints={"video": True, "audio": False},
+        async_transform=True
+    )
+
+    st.markdown('</div>', unsafe_allow_html=True)
+
 else:
-    st.info("📌 Use camera or upload an image to start detection.")
+    st.info("📌 Use camera, upload image, or live video to start detection.")
 
 # ===================== FOOTER =====================
 st.markdown(
